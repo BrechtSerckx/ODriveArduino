@@ -26,13 +26,13 @@ void onCanMessage(const CanMsg& msg);
 // if data is null, it's a remote request frame (RTR)
 static bool sendMsg(CANControllerClass& can_intf, uint32_t id, uint8_t length, const uint8_t* data) {
     const bool isExtended = (id & 0x80000000u) != 0;
-    const uint32_t arb_id = id & 0x1FFFFFFFu;     // 29-bit mask
+    const uint32_t packetId = id & 0x1FFFFFFFu;     // 29-bit mask
     const bool rtr = !data;
 
     if (isExtended) {
-        can_intf.beginExtendedPacket((long)arb_id, (int)length, rtr);
+        can_intf.beginExtendedPacket((long)packetId, (int)length, rtr);
     } else {
-        can_intf.beginPacket((int)arb_id, (int)length, rtr);
+        can_intf.beginPacket((int)packetId, (int)length, rtr);
     }
 
     if (data) {
@@ -63,22 +63,24 @@ static void pumpEvents(CANControllerClass& intf, int max_events = 100) {
         }
 
         CanMsg msg{};
-        const uint32_t arb_id = (uint32_t)intf.packetId() & 0x1FFFFFFFu;
+
+        // Read packet id as 29-bit identifier
+        msg.id = intf.packetId() & 0x1FFFFFFFu;
 
         // Re-apply ODriveArduino convention: MSB indicates extended.
         if (intf.packetExtended()) {
-            msg.id = arb_id | 0x80000000u;
+            msg.id = msg.id | 0x80000000u;
         } else {
-            msg.id = arb_id;
+            msg.id = msg.id;
         }
 
+        // Set length from packet size
         msg.len = (uint8_t) packetSize;
         if (msg.len > 8) msg.len = 8;
 
-        for (uint8_t i = 0; i < msg.len && intf.available(); i++) {
-            int b = intf.read();
-            msg.buffer[i] = (b < 0) ? 0 : (uint8_t)b;
-        }
+        // Read data into buffer
+        for (uint8_t i = 0; i < msg.len && intf.available(); i++)
+            msg.buffer[i] = (uint8_t)intf.read();
 
         onCanMessage(msg);
     }
