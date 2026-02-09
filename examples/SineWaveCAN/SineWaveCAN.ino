@@ -230,6 +230,11 @@ bool setupCan() {
 CANSAME5x can_intf;
 
 bool setupCan() {
+  // See https://learn.adafruit.com/adafruit-feather-m4-can-express/arduino-can-examples
+  pinMode(PIN_CAN_STANDBY, OUTPUT);
+  digitalWrite(PIN_CAN_STANDBY, false); // turn off STANDBY
+  pinMode(PIN_CAN_BOOSTEN, OUTPUT);
+  digitalWrite(PIN_CAN_BOOSTEN, true); // turn on booster
   return can_intf.begin(CAN_BAUDRATE) > 0;
 }
 
