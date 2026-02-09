@@ -22,11 +22,12 @@
 // #define IS_MCP2515 // Any board with external MCP2515 based extension module. See below to configure the module.
 // #define IS_STM32_BUILTIN // STM32 boards with built-in CAN interface (e.g. STM32F4 Discovery).
 // #define IS_ESP32_TWAI // ESP32 boards with built-in TWAI (CAN) interface. Directly uses the ESP-IDF TWAI driver.
+// #define IS_ADAFRUIT_BUILTIN // Adafruit boards with builtin CAN
 
 
 /* Board-specific includes ---------------------------------------------------*/
 
-#if defined(IS_TEENSY_BUILTIN) + defined(IS_ARDUINO_BUILTIN) + defined(IS_MCP2515) + defined(IS_STM32_BUILTIN) + defined(IS_ESP32_TWAI) != 1
+#if defined(IS_TEENSY_BUILTIN) + defined(IS_ARDUINO_BUILTIN) + defined(IS_MCP2515) + defined(IS_STM32_BUILTIN) + defined(IS_ESP32_TWAI) + defined(IS_ADAFRUIT_BUILTIN) != 1
 #warning "Select exactly one hardware option at the top of this file."
 
 #if CAN_HOWMANY > 0 || CANFD_HOWMANY > 0
@@ -71,6 +72,14 @@ struct ODriveStatus; // hack to prevent teensy compile error
 #include "driver/twai.h"
 #include "ODriveESP32TWAI.hpp"
 #endif // IS_ESP32_TWAI
+
+#ifdef IS_ADAFRUIT_BUILTIN
+// Adafruit builtin CAN support via Adafruit_CAN library
+// See https://github.com/adafruit/Adafruit_CAN
+// At time of writing, only SAME5x is supported.
+#include <CANSAME5x.h>
+#include <ODriveAdafruitCAN.hpp>
+#endif // IS_ADAFRUIT_BUILTIN
 
 
 
@@ -212,6 +221,19 @@ bool setupCan() {
 }
 
 #endif // IS_ESP32_TWAI
+
+
+/* Adafruit boards with built-in CAN */
+
+#ifdef IS_ADAFRUIT_BUILTIN
+
+CANSAME5x can_intf;
+
+bool setupCan() {
+  return can_intf.begin(CAN_BAUDRATE) > 0;
+}
+
+#endif // IS_ADAFRUIT_BUILTIN
 
 
 /* Example sketch ------------------------------------------------------------*/
